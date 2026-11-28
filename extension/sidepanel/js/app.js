@@ -46,6 +46,7 @@ bindUiHooks({
   onRepaste: () => showRepaste(),
   onAsr: () => void onAsr(),
   onRecheck: () => void recheckSubtitles(),
+  toast,
 });
 bindChatHooks({
   onSeek: (t) => seek(t),
@@ -118,8 +119,15 @@ async function tryInject(tab) {
 }
 
 function needTranslate(rec) {
-  // 'zh'/'zh-Hans'/'ai-zh' 等都算中文（AI 中文字幕不翻译）；其余语言才翻译
-  return rec.mode === 'video' && !/zh/i.test(rec.lang || '');
+  // 'zh'/'zh-Hans'/'ai-zh' 等都算中文（AI 中文字幕不翻译）；其余语言才翻译。
+  // lang 元数据缺失/不标准时，按脚本内容兜底判断（实测踩坑：部分 YouTube 中文字幕轨道元数据不标准）
+  if (rec.mode !== 'video') return false;
+  if (/zh/i.test(rec.lang || '')) return false;
+  const sample = (rec.rows || []).slice(0, 30).map((r) => r.text || '').join('');
+  if (!sample.trim()) return false;
+  const cjk = (sample.match(/[\u4e00-\u9fff]/g) || []).length;
+  const letters = (sample.match(/[a-zA-Z]/g) || []).length;
+  return !(cjk > 0 && cjk >= letters); // 中文为主 → 不翻译
 }
 
 // ---------- 当前视频检测 ----------

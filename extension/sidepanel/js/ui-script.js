@@ -123,6 +123,7 @@ function asrStatus(phaseOrMsg, info, busy) {
 
 function renderPasteView(pasteText) {
   mode = 'paste';
+  stateRecPaste = pasteText || '';
   els.pane.innerHTML = `
     <div class="script-wrap">
       <div class="info-card">
@@ -132,12 +133,14 @@ function renderPasteView(pasteText) {
           <span class="badge">${pasteText.length} 字</span>
           <span class="follow-pill paused">跟随不可用</span>
         </div>
-        <div class="infobar"><button class="langtoggle" id="repasteBtn">重新粘贴</button></div>
+        <div class="infobar"><button class="copybtn" id="copyPaste">📋 复制脚本</button><button class="langtoggle" id="repasteBtn">重新粘贴</button></div>
       </div>
       <div class="plainlist">${pasteText.split(/\n+/).filter(Boolean).map((l) => `<div class="pline">${escapeHtml(l)}</div>`).join('')}</div>
     </div>`;
   const btn = els.pane.querySelector('#repasteBtn');
   if (btn) btn.addEventListener('click', () => { if (uiHooks.onRepaste) uiHooks.onRepaste(); });
+  const cp = els.pane.querySelector('#copyPaste');
+  if (cp) cp.addEventListener('click', copyAllSubtitles);
 }
 
 function renderScript(meta) {
@@ -154,6 +157,7 @@ function renderScript(meta) {
           ${meta.isAuto ? '<span class="badge">自动生成</span>' : ''}
           <span class="follow-pill" id="followPill">跟随中</span>
         </div>
+      <div class="infobar"><button class="copybtn" id="copyAll">📋 复制全部字幕</button></div>
         ${meta.trackSelectorHtml || ''}
         <div id="transStatus"></div>
       </div>
@@ -165,6 +169,37 @@ function renderScript(meta) {
   els.transcript.addEventListener('scroll', onManualScroll);
   if (uiHooks.onToggleTrackSelector) uiHooks.onToggleTrackSelector(meta);
 }
+
+function copyTextToClipboard(text, okMsg, failMsg) {
+  const done = () => { if (uiHooks.toast) uiHooks.toast(okMsg); };
+  const fail = () => {
+    // 兜底：textarea + execCommand
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { if (uiHooks.toast) uiHooks.toast(failMsg); }
+    ta.remove();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done, fail);
+  } else fail();
+}
+
+function copyAllSubtitles() {
+  if (mode === 'video' && rows.length) {
+    const text = rows.map((r) => {
+      const ts = r.t == null ? '' : `[${fmtT(r.t)}] `;
+      let line = ts + (r.text || '');
+      if (r.zh) line += '\n' + r.zh;
+      return line;
+    }).join('\n');
+    copyTextToClipboard(text, `已复制 ${rows.length} 行到剪贴板`, '复制失败，请手动选择复制');
+  } else if (mode === 'paste' && stateRecPaste) {
+    copyTextToClipboard(stateRecPaste, '脚本已复制到剪贴板', '复制失败');
+  }
+}
+
+let stateRecPaste = '';
 
 function paintRows() {
   if (!els.transcript) return;
@@ -246,6 +281,8 @@ function setRows(newRows) {
   curRow = -1;
   paintRows();
 }
+
+function setPasteText(t) { stateRecPaste = t || ''; }
 
 function setTranslating(done, total) {
   const box = els.pane.querySelector('#transStatus');

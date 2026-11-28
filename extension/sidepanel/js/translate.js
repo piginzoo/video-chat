@@ -71,8 +71,18 @@ async function translateChunk(chunkIdxs, rows, settings, signal) {
 // rows: [{t, text, zh?, tr?}]；只翻译没有 zh 的行。
 // onProgress({done, total})、onChunk(chunkIdxs, map) 每块完成回调。
 // 返回 {translated: N, failed: [行索引]}
+// 内容级中文守卫：不管元数据怎么说，中文文本一律不送翻译（用户实测踩坑：部分
+// YouTube 中文字幕轨道的 lang 元数据不标准，导致中文被"翻译"成中文原样拷贝）
+function isChineseText(text) {
+  const s = String(text || '');
+  if (!s) return false;
+  const cjk = (s.match(/[\u4e00-\u9fff]/g) || []).length;
+  const letters = (s.match(/[a-zA-Z]/g) || []).length;
+  return cjk > 0 && cjk >= letters; // 有中文且中文不少于英文字母 → 视为中文
+}
+
 export async function translateRows(rows, settings, { concurrency = 2, signal, onProgress, onChunk } = {}) {
-  const indices = rows.map((r, i) => (r.text && !r.zh ? i : -1)).filter((i) => i >= 0);
+  const indices = rows.map((r, i) => (r.text && !r.zh && !isChineseText(r.text) ? i : -1)).filter((i) => i >= 0);
   const total = indices.length;
   if (!total) return { translated: 0, failed: [] };
 

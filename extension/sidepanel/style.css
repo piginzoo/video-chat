@@ -45,6 +45,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 .infobar{display:flex; align-items:center; gap:8px; margin-top:8px;}
 .trackselect{flex:1; font-size:12px; padding:4px 8px; border:1px solid var(--line); border-radius:7px; color:var(--text2); background:#fff;}
 .langtoggle{font-size:11.5px; color:var(--accent); border:1px solid var(--accent-line); background:var(--accent-weak); padding:4px 10px; border-radius:7px; cursor:pointer; white-space:nowrap;}
+.copybtn{font-size:11.5px; color:var(--text2); border:1px solid var(--line); background:#fff; padding:4px 10px; border-radius:7px; cursor:pointer; white-space:nowrap;}
+.copybtn:hover{border-color:var(--accent); color:var(--accent);}
 .trans-progress{margin-top:8px;}
 .trans-progress .label{display:flex; justify-content:space-between; gap:8px; font-size:11px; color:var(--text2); margin-bottom:4px;}
 .trans-progress .label .done{color:var(--accent); font-weight:600;}

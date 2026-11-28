@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "视频讲解器",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "description": "视频脚本跟随 × 双语字幕 × AI 对话 × 一键总结（YouTube / B站）",
   "icons": {
     "16": "assets/logo-16.png",
@@ -21,7 +21,14 @@
   "background": {
     "service_worker": "background.js"
   },
-  "permissions": ["sidePanel", "storage", "tabs", "scripting", "declarativeNetRequest", "offscreen"],
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "tabs",
+    "scripting",
+    "declarativeNetRequest",
+    "offscreen"
+  ],
   "declarative_net_request": {
     "rule_resources": [
       {
@@ -48,19 +55,35 @@
   ],
   "content_scripts": [
     {
-      "matches": ["https://www.youtube.com/*", "https://youtube.com/*"],
-      "js": ["content/yt-main.js"],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://youtube.com/*"
+      ],
+      "js": [
+        "content/yt-main.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://www.youtube.com/*", "https://youtube.com/*"],
-      "js": ["content/bridge.js", "content/youtube.js"],
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://youtube.com/*"
+      ],
+      "js": [
+        "content/bridge.js",
+        "content/youtube.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://www.bilibili.com/*"],
-      "js": ["content/bridge.js", "content/bilibili.js"],
+      "matches": [
+        "https://www.bilibili.com/*"
+      ],
+      "js": [
+        "content/bridge.js",
+        "content/bilibili.js"
+      ],
       "run_at": "document_idle"
     }
   ]
